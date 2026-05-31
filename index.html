@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TokoMath Kids - Playable MVP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap');
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Nunito', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #fff7cc 0%, #dfffe2 52%, #ffe0ef 100%);
+      color: #223044;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .phone {
+      width: min(100vw, 430px);
+      min-height: 100vh;
+      margin: 0 auto;
+      background: #fffdf6;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 22px 60px rgba(24,39,75,.18);
+    }
+    @media (min-width: 520px) {
+      body { padding: 18px; }
+      .phone { min-height: 844px; border-radius: 34px; border: 10px solid #111827; }
+    }
+    .screen { display: none; min-height: 100vh; padding: 16px; }
+    @media (min-width: 520px) { .screen { min-height: 824px; } }
+    .screen.active { display: block; animation: fadeIn .22s ease-out; }
+    .btn {
+      min-height: 60px;
+      border-radius: 22px;
+      font-weight: 900;
+      box-shadow: 0 8px 0 rgba(0,0,0,.10);
+      transition: transform .08s ease, filter .12s ease;
+      border: 2px solid rgba(255,255,255,.65);
+    }
+    .btn:active { transform: translateY(4px); box-shadow: 0 4px 0 rgba(0,0,0,.10); }
+    .card {
+      border-radius: 28px;
+      background: rgba(255,255,255,.86);
+      box-shadow: 0 12px 30px rgba(24,39,75,.10);
+      border: 2px solid rgba(255,255,255,.75);
+    }
+    .soft-card {
+      border-radius: 24px;
+      background: rgba(255,255,255,.92);
+      box-shadow: 0 7px 18px rgba(24,39,75,.09);
+      border: 1px solid rgba(30,41,59,.08);
+    }
+    .money-note {
+      min-height: 48px;
+      border-radius: 16px;
+      background: linear-gradient(135deg,#dcfce7,#fef9c3);
+      border: 2px solid #86efac;
+      font-weight: 900;
+      box-shadow: 0 4px 0 rgba(22,163,74,.18);
+    }
+    .key {
+      min-height: 58px;
+      border-radius: 18px;
+      font-size: 22px;
+      font-weight: 900;
+      background: white;
+      box-shadow: 0 5px 0 rgba(0,0,0,.08);
+      border: 1px solid rgba(15,23,42,.08);
+    }
+    .key:active, .money-note:active { transform: translateY(3px) scale(.98); }
+    .stage-dot {
+      height: 13px;
+      flex: 1;
+      border-radius: 999px;
+      background: #e2e8f0;
+    }
+    .stage-dot.active { background: linear-gradient(90deg,#facc15,#22c55e); box-shadow: 0 0 0 3px rgba(34,197,94,.15); }
+    .bounce { animation: bounce .7s ease-in-out infinite alternate; }
+    .pulse { animation: pulse .9s ease-in-out infinite alternate; }
+    .shake { animation: shake .35s ease-in-out; }
+    .pop { animation: pop .28s ease-out; }
+    .confetti-piece {
+      position: fixed;
+      width: 10px;
+      height: 16px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 9999;
+      animation: confettiFall 900ms ease-in forwards;
+    }
+
+    .ok-key {
+      background: linear-gradient(135deg, #22c55e, #86efac) !important;
+      color: #052e16 !important;
+      border: 2px solid #16a34a !important;
+      box-shadow: 0 6px 0 rgba(22, 163, 74, .28) !important;
+    }
+    .key:disabled {
+      cursor: not-allowed;
+      filter: grayscale(.45);
+      transform: none !important;
+    }
+    .customer-arrive { animation: customerArrive .38s ease-out; }
+    .speech-pop { animation: speechPop .32s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+    @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.04); } }
+    @keyframes pop { 0% { transform: scale(.85); opacity: .2 } 100% { transform: scale(1); opacity: 1 } }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-30px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(480px) rotate(360deg); opacity: 0; }
+    }
+    @keyframes customerArrive {
+      0% { transform: translateX(-18px) scale(.92); opacity: 0; }
+      100% { transform: translateX(0) scale(1); opacity: 1; }
+    }
+    @keyframes speechPop {
+      0% { transform: translateY(6px) scale(.92); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .level-node {
+      transition: transform 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
+    }
+    .level-node.locked {
+      filter: grayscale(1);
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .level-node:not(.locked):hover {
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+  <main class="phone">
+    <section id="home" class="screen active">
+      <div class="flex flex-col items-center justify-between min-h-[calc(100vh-32px)]">
+        <div class="w-full">
+          <div class="text-center mt-3">
+            <div class="inline-flex items-center justify-center w-24 h-24 rounded-[32px] bg-yellow-200 shadow-lg bounce text-6xl">🏪</div>
+            <h1 class="text-5xl font-black mt-5 text-slate-800 leading-none">TokoMath<br/>Kids</h1>
+            <p class="font-extrabold text-lg text-emerald-700 mt-2">Belanja Seru Bareng Matematika</p>
+          </div>
+          <div class="card mt-8 p-5 relative overflow-hidden">
+            <div class="absolute -right-7 -top-7 w-28 h-28 rounded-full bg-pink-200"></div>
+            <div class="absolute -left-8 bottom-0 w-28 h-28 rounded-full bg-green-200"></div>
+            <div class="relative flex items-center gap-4">
+              <div class="text-7xl pulse">👧</div>
+              <div>
+                <div class="text-2xl font-black">Ayo buka toko!</div>
+                <div class="text-slate-600 font-bold">Hitung total, bayar, dan cari kembalian.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="w-full space-y-3">
+          <button class="btn w-full bg-gradient-to-r from-yellow-300 to-green-300 text-2xl" onclick="go('characters')">MULAI BERBELANJA</button>
+          <div class="grid grid-cols-3 gap-2">
+            <button class="btn bg-white text-sm" onclick="toast('Pengaturan suara dan musik tersedia di versi berikutnya.')">Pengaturan</button>
+            <button class="btn bg-white text-sm" onclick="showParent()">Orang Tua</button>
+            <button class="btn bg-white text-sm" onclick="showCollection()">Koleksi</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="characters" class="screen">
+      <div class="flex items-center justify-between mb-3">
+        <button class="btn bg-white px-4 min-h-[48px]" onclick="go('home')">←</button>
+        <h2 class="text-2xl font-black">Pilih Karakter</h2>
+        <div class="w-12"></div>
+      </div>
+      <p class="font-bold text-slate-600 mb-3">Semua karakter terbuka sejak awal.</p>
+      <div id="characterGrid" class="grid grid-cols-2 gap-3"></div>
+      <button class="btn w-full bg-gradient-to-r from-pink-300 to-yellow-300 mt-4 text-xl" onclick="confirmCharacter()">Pilih</button>
+    </section>
+
+    <section id="modes" class="screen">
+      <div class="flex items-center justify-between mb-4">
+        <button class="btn bg-white px-4 min-h-[48px]" onclick="go('characters')">←</button>
+        <h2 class="text-2xl font-black">Pilih Mode</h2>
+        <div class="w-12"></div>
+      </div>
+      <div class="space-y-4">
+        <button class="card w-full p-5 text-left bg-gradient-to-r from-yellow-100 to-green-100" onclick="selectMode('buyer')">
+          <div class="text-5xl mb-2">🛒</div>
+          <div class="text-2xl font-black">Mode Pembeli</div>
+          <div class="font-bold text-slate-600">Belanja, bayar, lalu hitung kembalian.</div>
+        </button>
+        <button class="card w-full p-5 text-left bg-gradient-to-r from-pink-100 to-yellow-100" onclick="selectMode('seller')">
+          <div class="text-5xl mb-2">🧾</div>
+          <div class="text-2xl font-black">Mode Penjual</div>
+          <div class="font-bold text-slate-600">Jadi kasir dan layani pelanggan.</div>
+        </button>
+        <div class="card p-5 opacity-60">
+          <div class="text-4xl mb-2">🔢</div>
+          <div class="text-xl font-black">Mode Latihan Angka</div>
+          <div class="font-bold text-slate-500">Segera Hadir</div>
+        </div>
+        <div class="card p-5 opacity-60">
+          <div class="text-4xl mb-2">🎮</div>
+          <div class="text-xl font-black">Mode Bebas</div>
+          <div class="font-bold text-slate-500">Segera Hadir</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="level" class="screen">
+      <div class="flex items-center justify-between mb-3">
+        <button class="btn bg-white px-4 min-h-[48px]" onclick="go('modes')">←</button>
+        <h2 class="text-2xl font-black">Pilih Level</h2>
+        <div class="font-black text-yellow-700">🪙 <span id="levelCoins">0</span></div>
+      </div>
+      <div id="levelGrid" class="grid grid-cols-2 gap-3"></div>
+    </section>
+
+    <section id="progressMap" class="screen">
+      <div class="flex items-center justify-between mb-4">
+        <button class="btn bg-white px-4 min-h-[48px]" onclick="go('modes')">←</button>
+        <h2 class="text-2xl font-black text-center leading-tight">Peta Kemajuan Toko</h2>
+        <div class="font-black text-yellow-700">🪙 <span id="mapCoins">0</span></div>
+      </div>
+
+      <div class="card p-4 mb-4 bg-gradient-to-r from-yellow-100 to-green-100">
+        <div id="progressMapTitle" class="font-black text-xl"></div>
+        <div class="font-bold text-slate-600 text-sm mt-1">Pilih level yang sudah terbuka. Selesaikan transaksi untuk membuka level berikutnya.</div>
+      </div>
+
+      <div id="progressMapGrid" class="grid grid-cols-2 gap-4"></div>
+
+      <div class="mt-6">
+        <button onclick="go('modes')" class="btn w-full bg-slate-100">Kembali ke Pilih Mode</button>
+      </div>
+    </section>
+
+
+    <section id="store" class="screen">
+      <div class="flex items-center justify-between mb-3">
+        <button class="btn bg-white px-4 min-h-[48px]" onclick="go('progressMap')">←</button>
+        <h2 class="text-2xl font-black">Layar Toko</h2>
+        <div class="text-2xl">🧺</div>
+      </div>
+      <div class="card p-4 mb-4">
+        <div class="font-black text-xl">Misi Belanja</div>
+        <div id="missionText" class="font-bold text-slate-600 mt-1"></div>
+      </div>
+      <div class="font-black text-lg mb-2">Rak Barang</div>
+      <div id="shelfGrid" class="grid grid-cols-2 gap-3"></div>
+      <div class="sticky bottom-0 mt-4 bg-white/90 p-3 rounded-[24px] shadow-lg">
+        <div class="flex items-center justify-between mb-2">
+          <div class="font-black">Keranjang</div>
+          <div id="cartCount" class="font-black text-emerald-700"></div>
+        </div>
+        <button class="btn w-full bg-gradient-to-r from-green-300 to-yellow-300 text-xl" onclick="startCashier()">Ke Kasir</button>
+      </div>
+    </section>
+
+    <section id="cashier" class="screen !p-0">
+      <div class="min-h-screen flex flex-col bg-white">
+        <div class="px-4 pt-3 pb-2 bg-white shadow-sm">
+          <div class="flex items-center justify-between">
+            <button class="btn bg-slate-100 px-3 min-h-[44px]" onclick="go('store')">←</button>
+            <div class="text-center">
+              <div class="font-black text-xl" id="cashierTitle">KASIR</div>
+              <div class="text-[11px] font-black text-slate-500">Level <span id="cashierLevel">1</span></div>
+            </div>
+            <div class="text-right text-xs font-black">
+              <div>🪙 <span id="cashierCoins">0</span></div>
+              <div>⭐ <span id="cashierStars">1</span></div>
+            </div>
+          </div>
+          <div class="flex gap-2 mt-3">
+            <div id="stage1" class="stage-dot"></div>
+            <div id="stage2" class="stage-dot"></div>
+            <div id="stage3" class="stage-dot"></div>
+          </div>
+          <div class="text-center text-xs font-black text-slate-500 mt-1">Tahap <span id="stageNumber">1</span>/3</div>
+        </div>
+
+        <div class="bg-gradient-to-b from-sky-50 to-white p-4 relative min-h-[130px]">
+          <div id="customerBox" class="hidden absolute left-4 top-4 text-center customer-arrive">
+            <div id="customerEmoji" class="text-6xl">👩</div>
+            <div id="customerName" class="text-xs font-black bg-white rounded-full px-2 py-1 shadow"></div>
+            <div id="customerSpeech" class="mt-1 max-w-[130px] rounded-2xl bg-white px-3 py-2 text-[11px] font-black leading-tight shadow speech-pop"></div>
+          </div>
+          <div class="flex items-center justify-center gap-3">
+            <div id="cashierEmoji" class="text-7xl bounce">👧</div>
+            <div class="soft-card p-3 max-w-[210px]">
+              <div id="speechText" class="text-lg font-black leading-tight">Berapa total belanjanya ya?</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-100 p-3">
+          <div class="flex items-center justify-between mb-2">
+            <div class="font-black text-lg" id="cartTitle">Keranjang Belanja</div>
+            <div id="discountBadge" class="hidden rounded-full bg-pink-200 px-2 py-1 text-xs font-black text-pink-800"></div>
+          </div>
+          <div id="cashierCart" class="space-y-2 max-h-[170px] overflow-y-auto"></div>
+        </div>
+
+        <div id="answerArea" class="bg-white border-y p-4 text-center">
+          <div id="answerLabel" class="text-xs font-black uppercase text-slate-500 tracking-wide">Masukkan Total Belanja</div>
+          <div id="answerDisplay" class="text-4xl font-black text-slate-900 mt-1">Rp 0</div>
+          <div id="answerSub" class="text-xs font-bold text-slate-500 mt-1"></div>
+        </div>
+
+        <div id="feedbackBox" class="mx-3 mt-3 rounded-2xl bg-sky-100 text-sky-800 p-3 font-black text-sm min-h-[48px]">
+          Hitung harga semua barang.
+        </div>
+
+        <div id="inputPanel" class="grid grid-cols-[1.15fr_0.85fr] gap-0 mt-3 border-t border-b">
+          <div id="keypad" class="grid grid-cols-3 gap-2 p-3 bg-white"></div>
+          <div id="wallet" class="p-3 bg-green-50 border-l">
+            <div class="text-center font-black mb-2" id="walletTitle">Pilih uang</div>
+            <div id="moneyList" class="grid gap-2"></div>
+            <button id="resetMoneyBtn" class="w-full mt-2 rounded-xl bg-pink-100 text-pink-700 font-black p-2" onclick="resetMoney()">Reset</button>
+          </div>
+        </div>
+
+        <div class="mt-auto grid grid-cols-3 gap-2 p-3 bg-white">
+          <button class="btn bg-slate-100 text-sm" onclick="go('store')">Kembali</button>
+          <button class="btn bg-yellow-100 text-sm" onclick="resetCashier()">Ulangi</button>
+          <button class="btn bg-green-100 text-sm" onclick="toggleHelp()">Bantuan</button>
+        </div>
+        <div id="helpBox" class="hidden mx-3 mb-3 rounded-2xl bg-yellow-100 p-3 font-bold text-sm">
+          Rumus kembalian: uang dibayar dikurangi total belanja.
+        </div>
+      </div>
+    </section>
+
+    <section id="reward" class="screen">
+      <div class="flex flex-col justify-center min-h-[calc(100vh-32px)] text-center">
+        <div class="card p-6">
+          <div id="rewardCharacter" class="text-8xl bounce">👧</div>
+          <h2 class="text-4xl font-black mt-3">Hebat!</h2>
+          <div id="rewardStars" class="text-5xl mt-4">⭐⭐⭐</div>
+          <div id="rewardText" class="text-xl font-black mt-4">Kamu mendapat 30 koin.</div>
+          <div id="unlockText" class="font-bold text-emerald-700 mt-2">Toko makin ceria.</div>
+        </div>
+        <div class="grid gap-3 mt-6">
+          <button class="btn bg-gradient-to-r from-yellow-300 to-green-300 text-xl" onclick="playAgain()">Main Lagi</button>
+          <button class="btn bg-gradient-to-r from-pink-300 to-yellow-300 text-xl" onclick="nextLevel()">Lanjut Level</button>
+          <button class="btn bg-white text-xl" onclick="go('store')">Kembali ke Toko</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="modal" class="hidden fixed inset-0 bg-black/40 z-50 items-center justify-center p-4">
+      <div class="card bg-white p-5 max-w-[380px] w-full">
+        <div id="modalContent" class="font-bold text-slate-700"></div>
+        <button class="btn bg-yellow-200 w-full mt-4" onclick="closeModal()">OK</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // =====================
+    // DATA GAME
+    // =====================
+    const GAME_DATA = {
+      game: {
+        id: "tokomath_kids",
+        title: "TokoMath Kids",
+        subtitle: "Belanja Seru Bareng Matematika",
+        version: "0.1.0",
+        language: "id",
+        orientation: "portrait",
+        targetAge: "3-7"
+      },
+      characters: [
+        { id: "rayyan", name: "Rayyan", title: "Bintang Penjaga", emoji: "🪽", passiveSkill: "hint_boost", description: "Petunjuk muncul lebih cepat saat salah menjawab." },
+        { id: "ibra", name: "Ibra", title: "Bintang Kekuatan", emoji: "🛡️", passiveSkill: "first_mistake_shield", description: "Kesalahan pertama tidak mengurangi hati." },
+        { id: "silsi", name: "Silsi", title: "Bintang Keadilan", emoji: "⚖️", passiveSkill: "balanced_score", description: "Bonus skor stabil di setiap transaksi." },
+        { id: "azzam", name: "Azzam", title: "Bintang Ketinggian", emoji: "🪁", passiveSkill: "level_boost", description: "Lebih cepat membuka level berikutnya." },
+        { id: "el", name: "El", title: "Bintang Kelincahan", emoji: "⚡", passiveSkill: "time_bonus", description: "Tambahan waktu pada level cepat." },
+        { id: "affan", name: "Affan", title: "Bintang Kecekatan", emoji: "🎯", passiveSkill: "coin_streak_bonus", description: "Koin tambahan saat benar berturut-turut." },
+        { id: "aira", name: "Aira", title: "Bintang Kelembutan", emoji: "🌸", passiveSkill: "gentle_hint", description: "Petunjuk dibuat lebih jelas dan bertahap." },
+        { id: "luna", name: "Luna", title: "Bintang Kebaikan", emoji: "😊", passiveSkill: "extra_heart", description: "Memulai permainan dengan hati tambahan." },
+        { id: "aqso", name: "Aqso", title: "Bintang Mini", emoji: "🧸", passiveSkill: "easy_start", description: "Soal awal dibuat lebih sederhana." },
+        { id: "alfi", name: "Alfi", title: "Bintang Ceria", emoji: "✨", passiveSkill: "extra_help", description: "Mendapat satu bantuan tambahan." }
+      ],
+      moneyDenominations: [
+        { id: "rp_1000", label: "Rp1.000", value: 1000, type: "banknote", emoji: "💵" },
+        { id: "rp_2000", label: "Rp2.000", value: 2000, type: "banknote", emoji: "💵" },
+        { id: "rp_5000", label: "Rp5.000", value: 5000, type: "banknote", emoji: "💴" },
+        { id: "rp_10000", label: "Rp10.000", value: 10000, type: "banknote", emoji: "💶" },
+        { id: "rp_20000", label: "Rp20.000", value: 20000, type: "banknote", emoji: "💷" },
+        { id: "rp_50000", label: "Rp50.000", value: 50000, type: "banknote", emoji: "💰" }
+      ],
+      items: [
+        { id: "apel", name: "Apel", category: "buah", price: 1000, icon: "🍎" },
+        { id: "pisang", name: "Pisang", category: "buah", price: 2000, icon: "🍌" },
+        { id: "mangga", name: "Mangga", category: "buah", price: 3000, icon: "🥭" },
+        { id: "es_lilin", name: "Es Lilin", category: "jajanan", price: 1000, icon: "🍡" },
+        { id: "roti", name: "Roti", category: "jajanan", price: 5000, icon: "🍞" },
+        { id: "susu", name: "Susu", category: "minuman", price: 4000, icon: "🥛" },
+        { id: "buku", name: "Buku", category: "alat_sekolah", price: 6000, icon: "📘" },
+        { id: "pensil", name: "Pensil", category: "alat_sekolah", price: 1000, icon: "✏️" },
+        { id: "bola", name: "Bola", category: "mainan", price: 7000, icon: "⚽" },
+        { id: "boneka", name: "Boneka", category: "mainan", price: 8000, icon: "🧸" }
+      ],
+      cashierStateMachine: [
+        { stage: 1, id: "calculate_total", label: "Hitung Total", speech: "Berapa total belanjanya ya?", showWallet: false, keypadEnabled: true, okAction: "validate_total" },
+        { stage: 2, id: "pay", label: "Bayar", speech: "Bagus! Sekarang bayar berapa?", showWallet: true, keypadEnabled: false, okAction: "validate_payment" },
+        { stage: 3, id: "calculate_change", label: "Hitung Kembalian", speech: "Kembaliannya berapa ya?", showWallet: true, keypadEnabled: true, okAction: "validate_change" }
+      ],
+      scoringRules: {
+        stars: {
+          threeStars: { maxMistakes: 0, coinReward: 30 },
+          twoStars: { maxMistakes: 2, coinReward: 20 },
+          oneStar: { maxMistakes: 99, coinReward: 10 }
+        },
+        bonus: { streakThreeCorrect: 10, perfectLevel: 15 }
+      }
+    };
+
+    const BUYER_TRANSACTIONS = [
+      { level: 1, cart: [{ itemId: "apel", name: "Apel", price: 1000, qty: 2, subtotal: 2000 }], discountPercent: 0, totalBelanja: 2000, paidOptions: [2000, 5000], recommendedPaid: 2000, correctChange: 0 },
+      { level: 1, cart: [{ itemId: "es_lilin", name: "Es Lilin", price: 1000, qty: 3, subtotal: 3000 }], discountPercent: 0, totalBelanja: 3000, paidOptions: [5000], recommendedPaid: 5000, correctChange: 2000 },
+      { level: 2, cart: [{ itemId: "pisang", name: "Pisang", price: 2000, qty: 2, subtotal: 4000 }], discountPercent: 0, totalBelanja: 4000, paidOptions: [5000, 10000], recommendedPaid: 5000, correctChange: 1000 },
+      { level: 2, cart: [{ itemId: "apel", name: "Apel", price: 1000, qty: 1, subtotal: 1000 }, { itemId: "pisang", name: "Pisang", price: 2000, qty: 1, subtotal: 2000 }], discountPercent: 0, totalBelanja: 3000, paidOptions: [5000], recommendedPaid: 5000, correctChange: 2000 },
+      { level: 3, cart: [{ itemId: "mangga", name: "Mangga", price: 3000, qty: 2, subtotal: 6000 }], discountPercent: 0, totalBelanja: 6000, paidOptions: [10000], recommendedPaid: 10000, correctChange: 4000 },
+      { level: 3, cart: [{ itemId: "roti", name: "Roti", price: 5000, qty: 1, subtotal: 5000 }, { itemId: "es_lilin", name: "Es Lilin", price: 1000, qty: 2, subtotal: 2000 }], discountPercent: 0, totalBelanja: 7000, paidOptions: [10000], recommendedPaid: 10000, correctChange: 3000 },
+      { level: 4, cart: [{ itemId: "susu", name: "Susu", price: 4000, qty: 2, subtotal: 8000 }], discountPercent: 0, totalBelanja: 8000, paidOptions: [10000, 20000], recommendedPaid: 10000, correctChange: 2000 },
+      { level: 4, cart: [{ itemId: "mangga", name: "Mangga", price: 3000, qty: 1, subtotal: 3000 }, { itemId: "susu", name: "Susu", price: 4000, qty: 1, subtotal: 4000 }, { itemId: "pensil", name: "Pensil", price: 1000, qty: 1, subtotal: 1000 }], discountPercent: 0, totalBelanja: 8000, paidOptions: [10000], recommendedPaid: 10000, correctChange: 2000 },
+      { level: 5, cart: [{ itemId: "buku", name: "Buku", price: 6000, qty: 1, subtotal: 6000 }, { itemId: "pensil", name: "Pensil", price: 1000, qty: 2, subtotal: 2000 }], discountPercent: 0, totalBelanja: 8000, paidOptions: [10000, 20000], recommendedPaid: 20000, correctChange: 12000 },
+      { level: 5, cart: [{ itemId: "bola", name: "Bola", price: 7000, qty: 1, subtotal: 7000 }, { itemId: "apel", name: "Apel", price: 1000, qty: 3, subtotal: 3000 }], discountPercent: 0, totalBelanja: 10000, paidOptions: [10000, 20000], recommendedPaid: 10000, correctChange: 0 },
+      { level: 6, cart: [{ itemId: "boneka", name: "Boneka", price: 8000, qty: 1, subtotal: 8000 }, { itemId: "susu", name: "Susu", price: 4000, qty: 1, subtotal: 4000 }], discountPercent: 0, totalBelanja: 12000, paidOptions: [20000], recommendedPaid: 20000, correctChange: 8000 },
+      { level: 6, cart: [{ itemId: "roti", name: "Roti", price: 5000, qty: 2, subtotal: 10000 }, { itemId: "es_lilin", name: "Es Lilin", price: 1000, qty: 3, subtotal: 3000 }], discountPercent: 0, totalBelanja: 13000, paidOptions: [20000], recommendedPaid: 20000, correctChange: 7000 },
+      { level: 7, cart: [{ itemId: "bola", name: "Bola", price: 7000, qty: 2, subtotal: 14000 }], discountPercent: 50, totalBelanja: 7000, paidOptions: [10000, 20000], recommendedPaid: 10000, correctChange: 3000 },
+      { level: 7, cart: [{ itemId: "boneka", name: "Boneka", price: 8000, qty: 2, subtotal: 16000 }], discountPercent: 50, totalBelanja: 8000, paidOptions: [10000, 20000], recommendedPaid: 10000, correctChange: 2000 },
+      { level: 8, cart: [{ itemId: "buku", name: "Buku", price: 6000, qty: 2, subtotal: 12000 }, { itemId: "pensil", name: "Pensil", price: 1000, qty: 4, subtotal: 4000 }], discountPercent: 0, totalBelanja: 16000, paidOptions: [20000], recommendedPaid: 20000, correctChange: 4000 },
+      { level: 8, cart: [{ itemId: "susu", name: "Susu", price: 4000, qty: 3, subtotal: 12000 }, { itemId: "apel", name: "Apel", price: 1000, qty: 3, subtotal: 3000 }], discountPercent: 0, totalBelanja: 15000, paidOptions: [20000, 50000], recommendedPaid: 20000, correctChange: 5000 },
+      { level: 9, cart: [{ itemId: "bola", name: "Bola", price: 7000, qty: 1, subtotal: 7000 }, { itemId: "boneka", name: "Boneka", price: 8000, qty: 1, subtotal: 8000 }, { itemId: "roti", name: "Roti", price: 5000, qty: 1, subtotal: 5000 }], discountPercent: 0, totalBelanja: 20000, paidOptions: [20000, 50000], recommendedPaid: 50000, correctChange: 30000 },
+      { level: 9, cart: [{ itemId: "buku", name: "Buku", price: 6000, qty: 2, subtotal: 12000 }, { itemId: "susu", name: "Susu", price: 4000, qty: 2, subtotal: 8000 }, { itemId: "pensil", name: "Pensil", price: 1000, qty: 5, subtotal: 5000 }], discountPercent: 0, totalBelanja: 25000, paidOptions: [50000], recommendedPaid: 50000, correctChange: 25000 },
+      { level: 10, cart: [{ itemId: "boneka", name: "Boneka", price: 8000, qty: 2, subtotal: 16000 }, { itemId: "bola", name: "Bola", price: 7000, qty: 2, subtotal: 14000 }], discountPercent: 50, totalBelanja: 15000, paidOptions: [20000, 50000], recommendedPaid: 20000, correctChange: 5000 },
+      { level: 10, cart: [{ itemId: "buku", name: "Buku", price: 6000, qty: 3, subtotal: 18000 }, { itemId: "roti", name: "Roti", price: 5000, qty: 2, subtotal: 10000 }, { itemId: "es_lilin", name: "Es Lilin", price: 1000, qty: 2, subtotal: 2000 }], discountPercent: 0, totalBelanja: 30000, paidOptions: [50000], recommendedPaid: 50000, correctChange: 20000 }
+    ];
+
+    const SELLER_TRANSACTIONS = [
+      { level: 1, customer: { name: "Ibu Sari", emoji: "👩", speech: "Saya mau beli ini ya." }, cart: [{ itemId: "apel", name: "Apel", price: 1000, qty: 2, subtotal: 2000 }], totalBelanja: 2000, moneyGiven: 2000, correctChange: 0 },
+      { level: 2, customer: { name: "Budi", emoji: "👦", speech: "Saya mau beli pisang." }, cart: [{ itemId: "pisang", name: "Pisang", price: 2000, qty: 2, subtotal: 4000 }], totalBelanja: 4000, moneyGiven: 5000, correctChange: 1000 },
+      { level: 3, customer: { name: "Nenek Rina", emoji: "👵", speech: "Nenek beli mangga dan es." }, cart: [{ itemId: "mangga", name: "Mangga", price: 3000, qty: 1, subtotal: 3000 }, { itemId: "es_lilin", name: "Es Lilin", price: 1000, qty: 2, subtotal: 2000 }], totalBelanja: 5000, moneyGiven: 10000, correctChange: 5000 },
+      { level: 4, customer: { name: "Kak Dika", emoji: "🧑", speech: "Saya beli roti dan susu." }, cart: [{ itemId: "roti", name: "Roti", price: 5000, qty: 1, subtotal: 5000 }, { itemId: "susu", name: "Susu", price: 4000, qty: 1, subtotal: 4000 }], totalBelanja: 9000, moneyGiven: 10000, correctChange: 1000 },
+      { level: 5, customer: { name: "Adek Tono", emoji: "🧒", speech: "Aku beli bola dan pensil." }, cart: [{ itemId: "bola", name: "Bola", price: 7000, qty: 1, subtotal: 7000 }, { itemId: "pensil", name: "Pensil", price: 1000, qty: 3, subtotal: 3000 }], totalBelanja: 10000, moneyGiven: 20000, correctChange: 10000 }
+    ];
+
+    const KEY_LAYOUT = ["1","2","3","4","5","6","7","8","9","Hapus","0","OK"];
+
+    // =====================
+    // STATE
+    // =====================
+    let app = {
+      selectedCharacterId: localStorage.getItem("tm_selectedCharacter") || "rayyan",
+      mode: "buyer",
+      level: Number(localStorage.getItem("tm_level") || 1),
+      coins: Number(localStorage.getItem("tm_coins") || 0),
+      starsByLevel: JSON.parse(localStorage.getItem("tm_starsByLevel") || "{}"),
+      currentTransaction: null,
+      stage: 1,
+      input: "",
+      paid: 0,
+      mistakes: 0,
+      rewardStars: 1,
+      rewardCoins: 0,
+      lastSpokenText: ""
+    };
+
+    // =====================
+    // UTIL
+    // =====================
+    function $(id) { return document.getElementById(id); }
+    function formatRp(value) { return "Rp " + Number(value || 0).toLocaleString("id-ID"); }
+    function getCharacter() { return GAME_DATA.characters.find(c => c.id === app.selectedCharacterId) || GAME_DATA.characters[0]; }
+    function getItemIcon(itemId) { return (GAME_DATA.items.find(i => i.id === itemId) || {}).icon || "🛍️"; }
+    function saveProgress() {
+      localStorage.setItem("tm_selectedCharacter", app.selectedCharacterId);
+      localStorage.setItem("tm_level", String(app.level));
+      localStorage.setItem("tm_coins", String(app.coins));
+      localStorage.setItem("tm_starsByLevel", JSON.stringify(app.starsByLevel));
+    }
+    function go(screenId) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      $(screenId).classList.add("active");
+      window.scrollTo(0,0);
+      if (screenId === "characters") renderCharacters();
+      if (screenId === "level") renderLevels();
+      if (screenId === "progressMap") renderProgressMap();
+      if (screenId === "store") renderStore();
+    }
+    function openModal(html) {
+      $("modalContent").innerHTML = html;
+      $("modal").classList.remove("hidden");
+      $("modal").classList.add("flex");
+    }
+    function closeModal() {
+      $("modal").classList.add("hidden");
+      $("modal").classList.remove("flex");
+    }
+    function toast(message) { openModal(`<div class="text-2xl font-black mb-2">Info</div><p>${message}</p>`); }
+    function showParent() {
+      const data = Object.entries(app.starsByLevel).map(([k,v]) => `Level ${k}: ${v} bintang`).join("<br>") || "Belum ada progres.";
+      openModal(`<div class="text-2xl font-black mb-2">Dashboard Orang Tua</div><p>Total koin: ${app.coins}</p><p>Level terakhir: ${app.level}</p><p class="mt-2">${data}</p>`);
+    }
+    function showCollection() {
+      openModal(`<div class="text-2xl font-black mb-2">Koleksi</div><p>Gunakan koin untuk membuka dekorasi toko di versi berikutnya.</p><p class="mt-2">Koin saat ini: ${app.coins}</p>`);
+    }
+    function beep(type = "ok") {
+      try {
+        const audio = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.connect(gain); gain.connect(audio.destination);
+        osc.frequency.value = type === "ok" ? 660 : type === "bad" ? 180 : 440;
+        gain.gain.setValueAtTime(0.08, audio.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.18);
+        osc.start(); osc.stop(audio.currentTime + 0.18);
+      } catch(e) {}
+    }
+    function confetti() {
+      const colors = ["#facc15","#22c55e","#fb7185","#38bdf8","#a78bfa"];
+      for (let i = 0; i < 42; i++) {
+        const div = document.createElement("div");
+        div.className = "confetti-piece";
+        div.style.background = colors[Math.floor(Math.random() * colors.length)];
+        div.style.left = Math.random() * window.innerWidth + "px";
+        div.style.top = "-20px";
+        div.style.animationDelay = (Math.random() * 220) + "ms";
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 1300);
+      }
+    }
+
+    function speak(text) {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        if (!text || app.lastSpokenText === text) return;
+        app.lastSpokenText = text;
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'id-ID';
+        utterance.rate = 0.95;
+        utterance.pitch = 1.25;
+        window.speechSynthesis.speak(utterance);
+      } catch(e) {}
+    }
+
+    // =====================
+    // CHARACTER
+    // =====================
+    function renderCharacters() {
+      const grid = $("characterGrid");
+      grid.innerHTML = "";
+      GAME_DATA.characters.forEach(char => {
+        const selected = char.id === app.selectedCharacterId;
+        const div = document.createElement("button");
+        div.className = `soft-card p-3 text-left min-h-[150px] ${selected ? "ring-4 ring-yellow-300 bg-yellow-50" : ""}`;
+        div.onclick = () => {
+          app.selectedCharacterId = char.id;
+          saveProgress();
+          renderCharacters();
+        };
+        div.innerHTML = `
+          <div class="text-5xl ${selected ? "bounce" : ""}">${char.emoji}</div>
+          <div class="font-black text-lg mt-2">${char.name}</div>
+          <div class="text-xs font-black text-emerald-700">${char.title}</div>
+          <div class="text-xs font-bold text-slate-600 mt-1">${char.description}</div>
+        `;
+        grid.appendChild(div);
+      });
+    }
+    function confirmCharacter() {
+      saveProgress();
+      go("modes");
+    }
+
+    // =====================
+    // MODE AND LEVEL
+    // =====================
+    function selectMode(mode) {
+      app.mode = mode;
+      go("progressMap");
+    }
+
+    function renderProgressMap() {
+      $("mapCoins").textContent = app.coins;
+      const titleEl = $("progressMapTitle");
+      const max = app.mode === "seller" ? 5 : 10;
+      titleEl.textContent = app.mode === "seller"
+        ? `Mode Penjual • Level terakhir ${Math.min(app.level, max)}`
+        : `Mode Pembeli • Level terakhir ${Math.min(app.level, max)}`;
+
+      const grid = $("progressMapGrid");
+      grid.innerHTML = "";
+
+      for (let i = 1; i <= max; i++) {
+        const stars = app.starsByLevel[`${app.mode}_${i}`] || 0;
+        const isUnlocked = i <= Math.min(max, app.level + 1);
+        const node = document.createElement("button");
+        node.className = `level-node soft-card p-4 flex flex-col items-center text-center min-h-[170px] ${isUnlocked ? "bg-gradient-to-br from-white to-yellow-50" : "locked bg-slate-100"}`;
+        node.innerHTML = `
+          <div class="text-5xl mb-2">${app.mode === "seller" ? "🧾" : "🏪"}</div>
+          <div class="font-black text-2xl mb-1">Level ${i}</div>
+          <div class="text-yellow-500 text-2xl mb-2">${"⭐".repeat(stars)}${"☆".repeat(3-stars)}</div>
+          <div class="${isUnlocked ? "text-emerald-600" : "text-slate-400"} text-sm font-black">${isUnlocked ? "Buka" : "Terkunci"}</div>
+        `;
+        if (isUnlocked) {
+          node.onclick = () => {
+            app.level = i;
+            saveProgress();
+            go("store");
+          };
+        } else {
+          node.onclick = () => toast("Selesaikan level sebelumnya dulu ya.");
+        }
+        grid.appendChild(node);
+      }
+    }
+
+    function renderLevels() {
+      $("levelCoins").textContent = app.coins;
+      const grid = $("levelGrid");
+      grid.innerHTML = "";
+      const max = app.mode === "seller" ? 5 : 10;
+      for (let i = 1; i <= max; i++) {
+        const stars = app.starsByLevel[`${app.mode}_${i}`] || 0;
+        const btn = document.createElement("button");
+        btn.className = "card p-4 text-left bg-gradient-to-br from-white to-yellow-50";
+        btn.onclick = () => { app.level = i; saveProgress(); go("store"); };
+        btn.innerHTML = `
+          <div class="text-4xl mb-2">${app.mode === "seller" ? "🧾" : "🛒"}</div>
+          <div class="text-2xl font-black">Level ${i}</div>
+          <div class="text-yellow-500 text-xl">${"⭐".repeat(stars)}${"☆".repeat(3-stars)}</div>
+          <div class="font-bold text-slate-500 text-sm">${app.mode === "seller" ? "Mode Penjual" : "Mode Pembeli"}</div>
+        `;
+        grid.appendChild(btn);
+      }
+    }
+
+    // =====================
+    // STORE
+    // =====================
+    function pickTransaction() {
+      if (app.mode === "seller") {
+        return structuredClone(SELLER_TRANSACTIONS[Math.min(app.level - 1, SELLER_TRANSACTIONS.length - 1)]);
+      }
+      const candidates = BUYER_TRANSACTIONS.filter(t => t.level === app.level);
+      return structuredClone(candidates[Math.floor(Math.random() * candidates.length)] || BUYER_TRANSACTIONS[0]);
+    }
+    function renderStore() {
+      app.currentTransaction = pickTransaction();
+      const tx = app.currentTransaction;
+      $("missionText").innerHTML = app.mode === "seller"
+        ? `Pelanggan datang. Hitung belanja ${tx.customer.name}.`
+        : tx.cart.map(i => `Beli ${i.qty} ${i.name}`).join(", ");
+      $("cartCount").textContent = `${tx.cart.length} jenis barang`;
+      const shelf = $("shelfGrid");
+      shelf.innerHTML = "";
+      GAME_DATA.items.forEach(item => {
+        const qty = (tx.cart.find(c => c.itemId === item.id) || {}).qty || 0;
+        const div = document.createElement("div");
+        div.className = `soft-card p-3 text-center ${qty ? "ring-4 ring-green-200" : ""}`;
+        div.innerHTML = `
+          <div class="text-5xl">${item.icon}</div>
+          <div class="font-black mt-1">${item.name}</div>
+          <div class="font-bold text-slate-500">${formatRp(item.price)}</div>
+          ${qty ? `<div class="mt-2 rounded-full bg-green-200 text-green-800 font-black px-2 py-1">Misi × ${qty}</div>` : `<div class="mt-2 text-xs font-bold text-slate-400">Rak toko</div>`}
+        `;
+        shelf.appendChild(div);
+      });
+    }
+
+    // =====================
+    // CASHIER
+    // =====================
+    function startCashier() {
+      app.stage = 1;
+      app.input = "";
+      app.paid = 0;
+      app.mistakes = 0;
+      renderCashier();
+      go("cashier");
+    }
+    function resetCashier() {
+      app.stage = 1;
+      app.input = "";
+      app.paid = 0;
+      app.mistakes = 0;
+      renderCashier();
+    }
+    function toggleHelp() {
+      $("helpBox").classList.toggle("hidden");
+    }
+    function resetMoney() {
+      app.paid = 0;
+      setFeedback("Uang direset. Pilih uang lagi.", "info");
+      renderCashier();
+    }
+    function renderCashier() {
+      const tx = app.currentTransaction || pickTransaction();
+      app.currentTransaction = tx;
+      const char = getCharacter();
+
+      $("cashierTitle").textContent = app.mode === "seller" ? "KASIR TOKO" : "KASIR";
+      $("cashierLevel").textContent = app.level;
+      $("cashierCoins").textContent = app.coins;
+      $("cashierStars").textContent = Math.max(1, app.starsByLevel[`${app.mode}_${app.level}`] || 1);
+      $("stageNumber").textContent = app.stage;
+      [1,2,3].forEach(n => $("stage"+n).classList.toggle("active", n <= app.stage));
+      $("cashierEmoji").textContent = char.emoji;
+
+      const isSeller = app.mode === "seller";
+      $("customerBox").classList.toggle("hidden", !isSeller);
+      if (isSeller) {
+        $("customerEmoji").textContent = tx.customer.emoji;
+        $("customerName").textContent = tx.customer.name;
+        $("customerSpeech").textContent = app.stage === 1 ? tx.customer.speech : app.stage === 2 ? "Ini uangnya." : "Saya tunggu kembaliannya.";
+        $("customerBox").classList.remove("customer-arrive");
+        void $("customerBox").offsetWidth;
+        $("customerBox").classList.add("customer-arrive");
+        $("customerSpeech").classList.remove("speech-pop");
+        void $("customerSpeech").offsetWidth;
+        $("customerSpeech").classList.add("speech-pop");
+        $("cartTitle").textContent = "Belanja Pelanggan";
+      } else {
+        $("cartTitle").textContent = "Keranjang Belanja";
+      }
+
+      const speech = getSpeech();
+      $("speechText").textContent = speech;
+      $("speechText").classList.remove("speech-pop");
+      void $("speechText").offsetWidth;
+      $("speechText").classList.add("speech-pop");
+      speak(speech);
+      renderCashierCart(tx);
+      renderAnswerArea(tx);
+      renderKeypad();
+      renderWallet(tx);
+      setFeedback(defaultMessage(), "info", false);
+    }
+    function getSpeech() {
+      if (app.mode === "seller") {
+        if (app.stage === 1) return "Total belanjanya berapa ya?";
+        if (app.stage === 2) return "Bagus! Uangnya berapa?";
+        return "Kembaliannya berapa ya?";
+      }
+      if (app.stage === 1) return "Berapa total belanjanya ya?";
+      if (app.stage === 2) return "Bagus! Sekarang bayar berapa?";
+      return "Kembaliannya berapa ya?";
+    }
+    function defaultMessage() {
+      if (app.stage === 1) return "Hitung harga semua barang.";
+      if (app.stage === 2) return app.mode === "seller" ? "Lihat uang dari pelanggan, lalu tekan OK." : "Pilih uang sampai cukup, lalu tekan OK.";
+      return `Hitung: ${formatRp(getPaidValue())} dikurangi ${formatRp(app.currentTransaction.totalBelanja)}.`;
+    }
+    function renderCashierCart(tx) {
+      const box = $("cashierCart");
+      box.innerHTML = "";
+      tx.cart.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "soft-card p-2 flex items-center gap-2";
+        row.innerHTML = `
+          <div class="text-3xl w-10">${getItemIcon(item.itemId)}</div>
+          <div class="flex-1">
+            <div class="font-black">${item.name} × ${item.qty}</div>
+            <div class="text-xs font-bold text-slate-500">${formatRp(item.price)} per item</div>
+          </div>
+          <div class="font-black">${formatRp(item.subtotal)}</div>
+        `;
+        box.appendChild(row);
+      });
+      const badge = $("discountBadge");
+      if (tx.discountPercent) {
+        badge.textContent = `Diskon ${tx.discountPercent}%`;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+    function renderAnswerArea(tx) {
+      const paidVal = getPaidValue();
+      if (app.stage === 1) {
+        $("answerLabel").textContent = "Masukkan Total Belanja";
+        $("answerDisplay").textContent = app.input ? formatRp(Number(app.input)) : "Rp 0";
+        $("answerSub").textContent = tx.discountPercent ? "Ada diskon. Hitung harga setelah diskon." : "";
+        $("answerArea").className = "bg-white border-y p-4 text-center";
+      } else if (app.stage === 2) {
+        $("answerLabel").textContent = app.mode === "seller" ? "Uang Pelanggan" : "Uang Dibayarkan";
+        $("answerDisplay").textContent = formatRp(paidVal);
+        $("answerSub").textContent = `Total belanja: ${formatRp(tx.totalBelanja)}`;
+        $("answerArea").className = "bg-green-50 border-y p-4 text-center";
+      } else {
+        $("answerLabel").textContent = "Masukkan Kembalian";
+        $("answerDisplay").textContent = app.input ? formatRp(Number(app.input)) : "Rp 0";
+        $("answerSub").textContent = `${formatRp(paidVal)} - ${formatRp(tx.totalBelanja)}`;
+        $("answerArea").className = "bg-white border-y p-4 text-center";
+      }
+    }
+    function renderKeypad() {
+      const keypad = $("keypad");
+      keypad.innerHTML = "";
+      const numericDisabled = app.stage === 2;
+      KEY_LAYOUT.forEach(key => {
+        const btn = document.createElement("button");
+        const isOk = key === "OK";
+        const isDelete = key === "Hapus";
+        const shouldDisable = numericDisabled && !isOk;
+        btn.className = `key ${isOk ? "ok-key" : isDelete ? "bg-pink-100 !text-pink-700" : ""} ${shouldDisable ? "opacity-35" : ""}`;
+        btn.textContent = key;
+        btn.disabled = shouldDisable;
+        btn.setAttribute("aria-label", isOk ? "OK, cek jawaban" : key);
+        btn.onclick = () => handleKey(key);
+        keypad.appendChild(btn);
+      });
+    }
+    function renderWallet(tx) {
+      const wallet = $("wallet");
+      const show = app.stage >= 2;
+      wallet.style.display = show ? "block" : "none";
+      $("inputPanel").className = show ? "grid grid-cols-[1.15fr_0.85fr] gap-0 mt-3 border-t border-b" : "grid grid-cols-1 gap-0 mt-3 border-t border-b";
+      const list = $("moneyList");
+      list.innerHTML = "";
+      if (app.mode === "seller") {
+        const div = document.createElement("button");
+        div.className = "money-note";
+        div.innerHTML = `💵 ${formatRp(tx.moneyGiven)}`;
+        div.onclick = () => { app.paid = tx.moneyGiven; renderCashier(); };
+        list.appendChild(div);
+        app.paid = tx.moneyGiven;
+        $("resetMoneyBtn").style.display = "none";
+        $("walletTitle").textContent = "Uang pelanggan";
+      } else {
+        $("walletTitle").textContent = "Pilih uang";
+        $("resetMoneyBtn").style.display = "block";
+        GAME_DATA.moneyDenominations.forEach(m => {
+          const btn = document.createElement("button");
+          btn.className = "money-note";
+          btn.innerHTML = `${m.emoji} ${m.label}`;
+          btn.onclick = () => {
+            app.paid += m.value;
+            renderCashier();
+            setFeedback(`Uang dipilih: ${formatRp(app.paid)}.`, "info");
+          };
+          list.appendChild(btn);
+        });
+      }
+    }
+    function getPaidValue() {
+      if (app.mode === "seller") return app.currentTransaction.moneyGiven;
+      return app.paid;
+    }
+    function handleKey(key) {
+      if (app.stage === 2 && key !== "OK") return;
+      if (key === "Hapus") {
+        app.input = "";
+        renderCashier();
+        return;
+      }
+      if (key === "OK") {
+        validateStage();
+        return;
+      }
+      if (app.stage === 2) return;
+      if (app.input.length >= 6) return;
+      app.input += key;
+      renderAnswerArea(app.currentTransaction);
+    }
+    function validateStage() {
+      const tx = app.currentTransaction;
+      const value = Number(app.input || 0);
+
+      if (app.stage === 1) {
+        if (!app.input) return setFeedback("Masukkan angka dulu.", "warn");
+        if (value === tx.totalBelanja) {
+          correct();
+          app.stage = 2;
+          app.input = "";
+          if (app.mode === "seller") app.paid = tx.moneyGiven;
+          setTimeout(renderCashier, 500);
+        } else {
+          wrong(`Coba hitung lagi. Jumlahkan semua subtotal barang.`);
+        }
+        return;
+      }
+
+      if (app.stage === 2) {
+        const paidVal = getPaidValue();
+        if (paidVal < tx.totalBelanja) {
+          wrong(`Uangnya kurang ${formatRp(tx.totalBelanja - paidVal)}. Tambah lagi ya.`);
+        } else {
+          correct();
+          app.stage = 3;
+          app.input = "";
+          setTimeout(renderCashier, 500);
+        }
+        return;
+      }
+
+      if (app.stage === 3) {
+        if (!app.input && value !== 0) return setFeedback("Masukkan angka dulu.", "warn");
+        const correctChange = getPaidValue() - tx.totalBelanja;
+        if (value === correctChange) {
+          correct();
+          setTimeout(finishTransaction, 700);
+        } else {
+          wrong(`Coba hitung: ${formatRp(getPaidValue())} - ${formatRp(tx.totalBelanja)}.`);
+        }
+      }
+    }
+    function correct() {
+      beep("ok");
+      confetti();
+      setFeedback("Benar. Hebat!", "right");
+      speak("Benar. Hebat!");
+      $("cashierEmoji").classList.add("pop");
+      setTimeout(() => $("cashierEmoji").classList.remove("pop"), 300);
+    }
+    function wrong(message) {
+      app.mistakes++;
+      beep("bad");
+      setFeedback(message, "wrong");
+      speak("Coba lagi ya");
+      $("cashier").classList.add("shake");
+      setTimeout(() => $("cashier").classList.remove("shake"), 380);
+    }
+    function setFeedback(message, type = "info", force = true) {
+      const box = $("feedbackBox");
+      if (!force && box.textContent && box.textContent !== "Hitung harga semua barang.") return;
+      const cls = {
+        info: "mx-3 mt-3 rounded-2xl bg-sky-100 text-sky-800 p-3 font-black text-sm min-h-[48px]",
+        right: "mx-3 mt-3 rounded-2xl bg-green-100 text-green-800 p-3 font-black text-sm min-h-[48px]",
+        wrong: "mx-3 mt-3 rounded-2xl bg-pink-100 text-pink-800 p-3 font-black text-sm min-h-[48px]",
+        warn: "mx-3 mt-3 rounded-2xl bg-yellow-100 text-yellow-800 p-3 font-black text-sm min-h-[48px]"
+      };
+      box.className = cls[type] || cls.info;
+      box.textContent = message;
+    }
+
+    // =====================
+    // REWARD
+    // =====================
+    function finishTransaction() {
+      const rules = GAME_DATA.scoringRules.stars;
+      let stars = app.mistakes === 0 ? 3 : app.mistakes <= 2 ? 2 : 1;
+      let coins = stars === 3 ? rules.threeStars.coinReward : stars === 2 ? rules.twoStars.coinReward : rules.oneStar.coinReward;
+
+      const char = getCharacter();
+      if (char.passiveSkill === "coin_streak_bonus") coins += 5;
+      if (stars === 3) coins += GAME_DATA.scoringRules.bonus.perfectLevel;
+
+      app.rewardStars = stars;
+      app.rewardCoins = coins;
+      app.coins += coins;
+      app.starsByLevel[`${app.mode}_${app.level}`] = Math.max(app.starsByLevel[`${app.mode}_${app.level}`] || 0, stars);
+      saveProgress();
+
+      $("rewardCharacter").textContent = char.emoji;
+      $("rewardStars").textContent = "⭐".repeat(stars) + "☆".repeat(3-stars);
+      $("rewardText").textContent = `Kamu mendapat ${coins} koin.`;
+      $("unlockText").textContent = stars === 3 ? "Sempurna. Toko makin ceria." : "Bagus. Coba lagi untuk 3 bintang.";
+      confetti();
+      go("reward");
+    }
+    function playAgain() {
+      go("store");
+    }
+    function nextLevel() {
+      const max = app.mode === "seller" ? 5 : 10;
+      app.level = Math.min(max, app.level + 1);
+      saveProgress();
+      go("store");
+    }
+
+    // Init
+    saveProgress();
+    renderCharacters();
+  </script>
+</body>
+</html>
